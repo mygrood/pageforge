@@ -1,13 +1,34 @@
 from django import forms
 from django.core.validators import FileExtensionValidator
+from django.db.models import Q
 
 from .models import EditableField, Page, Project, SiteTemplate
+from .template_library.catalog import LEGACY_LAYOUT_KEYS
 
 
 class ProjectForm(forms.ModelForm):
     class Meta:
         model = Project
-        fields = ["name", "domain", "description"]
+        fields = ["name", "domain", "description", "theme"]
+
+
+class ProjectStyleForm(forms.Form):
+    theme = forms.ChoiceField(label="Тема", choices=[("", "Без общего CSS"), *Project.Theme.choices], required=False)
+    stylesheet = forms.FileField(label="CSS сайта", required=False, validators=[FileExtensionValidator(["css"])])
+    clear = forms.BooleanField(required=False)
+
+    def clean_stylesheet(self):
+        upload = self.cleaned_data["stylesheet"]
+        if upload:
+            if upload.size > 2_000_000:
+                raise forms.ValidationError("Размер CSS должен быть до 2 МБ.")
+            try:
+                upload.read().decode("utf-8-sig")
+            except UnicodeDecodeError as exc:
+                raise forms.ValidationError("Сохраните CSS в кодировке UTF-8.") from exc
+            finally:
+                upload.seek(0)
+        return upload
 
 
 class TemplateForm(forms.ModelForm):
@@ -48,18 +69,22 @@ class FieldForm(forms.ModelForm):
 class PageForm(forms.ModelForm):
     class Meta:
         model = Page
-        fields = ["title", "slug", "parent", "template", "position", "published", "meta_title", "meta_description"]
+        fields = ["title", "slug", "parent", "template", "position", "published", "show_in_menu", "meta_title", "meta_description"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         project = self.instance.project
         parents = project.pages.all()
         self.fields["parent"].queryset = parents.exclude(pk=self.instance.pk)
-        self.fields["template"].queryset = project.templates.all()
+        self.fields["template"].queryset = SiteTemplate.objects.filter(
+            ~Q(library_key__in=LEGACY_LAYOUT_KEYS) | Q(pk=self.instance.template_id),
+        ).order_by("name", "pk")
 
     def clean(self):
         cleaned = super().clean()
         parent = cleaned.get("parent")
+        if parent and self.instance.pk and self.instance.project.homepage_id == self.instance.pk:
+            self.add_error("parent", "Сначала назначьте другую главную страницу в предпросмотре сайта.")
         ancestor = parent
         seen = {self.instance.pk}
         while ancestor:

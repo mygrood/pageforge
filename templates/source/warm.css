@@ -1,0 +1,4 @@
+:root { color-scheme:light;--bg:#f5f2e9;--panel:#fffdf6;--ink:#22291e;--accent:#3c5c39 }
+h1, .cards h2 { font-family: Georgia, serif; }
+header, footer { border-block: 1px solid #d9dfcd; }
+.cards li, article { border: 1px solid #d9dfcd; border-radius: .35rem; }

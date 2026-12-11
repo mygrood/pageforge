@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Page } from './api';
+import type { Page } from '../api';
 
 interface Props {
   pages: Page[];

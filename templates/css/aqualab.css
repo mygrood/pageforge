@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light;
+  --ink: #0b2945;
+  --blue: #0756bf;
+  --aqua: #1bdccc;
+  --stroke: #bad9ee;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #eaf6ff; color: var(--ink); line-height: 1.65; }
+a { color: var(--blue); }
+a:focus-visible { outline: 3px solid var(--aqua); outline-offset: 4px; }
+header { background: #082e69; color: #fff; }
+.bar, main, footer p { width: min(70rem, 100% - 2rem); margin-inline: auto; }
+.bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .6rem 1.8rem; padding-block: 1rem; }
+.bar strong { color: #80fff0; font-size: 1.15rem; }
+nav { display: flex; flex-wrap: wrap; gap: .3rem .6rem; }
+nav a { color: #fff; padding: .35rem .65rem; text-decoration: none; border-radius: .4rem; }
+nav a:hover, nav a[aria-current] { background: #b5fff6; color: #083d6d; }
+main { padding-block: clamp(1.5rem, 5vw, 4rem); }
+h1 {
+  margin: 0;
+  padding: clamp(1.25rem, 4vw, 3rem) clamp(1.25rem, 4vw, 3rem) .65rem;
+  background: #0756bf;
+  color: white;
+  border-radius: 1rem 1rem 0 0;
+  font-size: clamp(2rem, 5vw, 4rem);
+  line-height: 1.06;
+  overflow-wrap: anywhere;
+}
+.lead {
+  margin: 0 0 1.25rem;
+  padding: .5rem clamp(1.25rem, 4vw, 3rem) clamp(1.25rem, 4vw, 2.5rem);
+  background: #0756bf;
+  color: #e4fffc;
+  border-radius: 0 0 1rem 1rem;
+  border-bottom: .45rem solid var(--aqua);
+  font-size: clamp(1rem, 2.15vw, 1.3rem);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.cards li, article {
+  padding: 1.15rem 1.3rem;
+  background: #fff;
+  border: 1px solid var(--stroke);
+  border-radius: .75rem;
+}
+.cards li { border-top: .3rem solid #10b4ab; }
+.cards li:nth-child(3n+2) { border-top-color: #247df6; }
+.cards li:nth-child(3n+3) { border-top-color: #f0ae24; }
+.cards h2 { margin: 0; font-size: 1.15rem; }
+.cards p { margin: .5rem 0 0; }
+article { max-width: 72ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+footer { padding-block: 1rem; background: #082e69; color: #e4fffc; }
+footer p { margin-block: 0; }

@@ -1,0 +1,4 @@
+:root { color-scheme:dark;--bg:#111724;--panel:#1d273a;--ink:#f1f5ff;--accent:#a9c6ff }
+body { background: radial-gradient(ellipse at top, #253651 0, transparent 38rem), var(--bg); }
+.cards li, article { border: 1px solid #374764; }
+h1 { letter-spacing: -.045em; }

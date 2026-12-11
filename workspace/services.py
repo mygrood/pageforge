@@ -1,9 +1,28 @@
 from collections import defaultdict
-import re
+import logging
 
-from bs4 import BeautifulSoup
+from django.db import transaction
 
-from .models import Page, Project
+from .models import Page, Project, SiteTemplate
+
+logger = logging.getLogger(__name__)
+
+
+def delete_template_files_after_commit(templates: list[SiteTemplate]) -> None:
+    delete_files_after_commit([file for template in templates for file in (template.source, template.stylesheet, template.bundle)])
+
+
+def delete_files_after_commit(files) -> None:
+    def clean_up():
+        for file in files:
+            if not file:
+                continue
+            try:
+                file.storage.delete(file.name)
+            except OSError:
+                logger.exception("Не удалось удалить файл %s", file.name)
+
+    transaction.on_commit(clean_up)
 
 
 def resource_tree(project: Project) -> list[dict]:
@@ -20,50 +39,19 @@ def resource_tree(project: Project) -> list[dict]:
     return rows
 
 
-def render_preview(page: Page) -> str:
-    # Загружаемый HTML обрабатывается как данные, без выполнения шаблонного кода Django.
-    with page.template.source.open("rb") as source:
-        soup = BeautifulSoup(source.read().decode("utf-8-sig"), "html.parser")
+def site_structure(project: Project):
+    rows = resource_tree(project)
+    roots = [row for row in rows if row["page"].parent_id is None]
+    home = next((row["page"] for row in roots if row["page"].pk == project.homepage_id), None)
+    if home is None and roots:
+        home = next((row["page"] for row in roots if row["page"].slug == "home"), roots[0]["page"])
+    for row in rows:
+        row["site_path"] = "/" if home and row["page"].pk == home.pk else f'{row["path"]}/'
+    return home, rows
 
-    for field in page.template.fields.all():
-        for element in soup.find_all(attrs={"data-seo-field": field.key}):
-            element.string = page.values.get(field.key, field.default)
 
-    if soup.head is None:
-        head = soup.new_tag("head")
-        (soup.html or soup).insert(0, head)
-    if soup.title is None:
-        soup.head.append(soup.new_tag("title"))
-    soup.title.string = page.meta_title or page.title
-    description = soup.head.find("meta", attrs={"name": "description"})
-    if description is None:
-        description = soup.new_tag("meta", attrs={"name": "description"})
-        soup.head.append(description)
-    description["content"] = page.meta_description
-    if page.template.stylesheet:
-        with page.template.stylesheet.open("rb") as stylesheet:
-            style = soup.new_tag("style")
-            # Экранируем закрывающий тег внутри загруженного CSS как CSS-последовательность.
-            style.string = re.sub(r"</style", lambda match: r"\3c " + match[0][1:],
-                                  stylesheet.read().decode("utf-8-sig"), flags=re.IGNORECASE)
-            soup.head.append(style)
+def render_preview(page: Page, *, site=None) -> str:
+    from .template_library.editor import editor_preview, load_document
 
-    for element in soup.find_all(["base", "script", "iframe", "object", "embed", "link"]):
-        element.decompose()
-    for element in soup.find_all("meta", attrs={"http-equiv": True}):
-        element.decompose()
-    for element in soup.find_all(["a", "area"]):
-        element.attrs.pop("href", None)
-        element.attrs.pop("xlink:href", None)
-
-    # Srcdoc изолируется iframe, а политика запрещает обращения к внешним ресурсам.
-    policy = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'"
-    head = soup.head.extract()
-    head.insert(0, soup.new_tag("meta", attrs={"http-equiv": "Content-Security-Policy", "content": policy}))
-    body = soup.body
-    if body is None:
-        body = soup.new_tag("body")
-        for node in list((soup.html or soup).contents):
-            if getattr(node, "name", None) or type(node).__name__ == "NavigableString":
-                body.append(node.extract())
-    return f'<!doctype html><html lang="ru">{head}{body}</html>'
+    html, bindings = load_document(page.template)
+    return editor_preview(page.template, html, bindings, list(page.template.fields.all()), page.project, page, site=site)

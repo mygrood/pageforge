@@ -69,8 +69,9 @@ def main() -> None:
 
     application = get_wsgi_application()
     call_command("migrate", interactive=False, verbosity=0)
+    call_command("seed_library")
     if args.demo:
-        call_command("seed_demo")
+        call_command("seed_demo_site")
     server = create_server(application, host=LOOPBACK, port=0, channel_timeout=30)
     worker = Thread(target=server.run, name="pageforge-http")
     worker.start()

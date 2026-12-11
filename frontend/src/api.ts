@@ -3,6 +3,8 @@ export interface Project {
   name: string;
   domain: string;
   description: string;
+  theme: '' | 'light' | 'dark' | 'warm';
+  site_css: string;
 }
 
 export interface EditableField {
@@ -18,6 +20,10 @@ export interface SiteTemplate {
   source: string;
   stylesheet: string;
   fields: EditableField[];
+  entry: string;
+  page_count: number;
+  library_key: string | null;
+  archived: boolean;
 }
 
 export interface Page {
@@ -30,6 +36,7 @@ export interface Page {
   depth: number;
   position: number;
   published: boolean;
+  show_in_menu: boolean;
   meta_title: string;
   meta_description: string;
   values: Record<string, string>;
@@ -53,6 +60,7 @@ export async function api<T>(path: string, method = 'GET', data?: unknown, signa
     method, headers, signal, cache: 'no-store',
     body: multipart ? data : JSON.stringify(data),
   });
+  if (response.status === 204) return undefined as T;
   const result = await response.json().catch(() => null);
   if (!response.ok) {
     const message = result && Object.entries(result).map(([field, errors]) => {

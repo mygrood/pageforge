@@ -16,7 +16,11 @@ export default defineConfig(({ command }) => ({
   server: {
     host: '127.0.0.1',
     cors: false,
-    headers: { 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' },
+    headers: {
+      'Cache-Control': 'no-store',
+      'X-Frame-Options': 'DENY',
+      'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ws://127.0.0.1:*; frame-src 'self'; object-src 'none'; base-uri 'self'",
+    },
     proxy: process.env.PAGEFORGE_API_URL ? {
       '/api': { target: process.env.PAGEFORGE_API_URL, changeOrigin: true },
     } : undefined,

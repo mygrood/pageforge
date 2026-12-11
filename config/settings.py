@@ -3,7 +3,9 @@ import secrets
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(os.environ.get("PAGEFORGE_DATA_DIR", Path(os.environ.get("LOCALAPPDATA", BASE_DIR)) / "PAGEFORGE")).resolve()
+LOCAL_APP_DATA = os.environ.get("LOCALAPPDATA")
+DEFAULT_DATA_DIR = Path(LOCAL_APP_DATA) / "PAGEFORGE" if LOCAL_APP_DATA else BASE_DIR / ".data"
+DATA_DIR = Path(os.environ.get("PAGEFORGE_DATA_DIR", DEFAULT_DATA_DIR)).resolve()
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 SECRET_KEY = secrets.token_hex(32)
 API_TOKEN = os.environ.get("PAGEFORGE_API_TOKEN") or secrets.token_hex(32)
@@ -28,6 +30,7 @@ DATABASES = {"default": {
     "OPTIONS": {"transaction_mode": "IMMEDIATE"},
 }}
 MEDIA_ROOT = DATA_DIR / "files"
+DATA_UPLOAD_MAX_NUMBER_FILES = 800
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage", "OPTIONS": {"location": MEDIA_ROOT}},
 }
